@@ -116,3 +116,53 @@ def chart_energy():
 
 if __name__ == '__main__':
     app.run(host="0.0.0.0", port=8080)
+
+
+# New: Hourly usage chart endpoint
+@app.route('/chart/usage-by-hour')
+def chart_usage_by_hour():
+    try:
+        conn = db_pool.getconn()
+        cur = conn.cursor()
+        cur.execute("SELECT hour, SUM(usage_count) FROM ev_charging_data GROUP BY hour ORDER BY hour ASC;")
+        rows = cur.fetchall()
+        cur.close()
+        db_pool.putconn(conn)
+        return jsonify({
+            "labels": [str(r[0]) for r in rows],
+            "values": [int(r[1]) for r in rows]
+        })
+    except Exception as e:
+        return jsonify({"labels": [], "values": [], "error": str(e)}), 500
+
+# New: Charger type distribution endpoint
+@app.route('/chart/charger-types')
+def chart_charger_types():
+    try:
+        conn = db_pool.getconn()
+        cur = conn.cursor()
+        cur.execute("SELECT charger_type, COUNT(*) FROM ev_charging_data GROUP BY charger_type;")
+        rows = cur.fetchall()
+        cur.close()
+        db_pool.putconn(conn)
+        return jsonify({
+            "labels": [r[0] for r in rows],
+            "values": [int(r[1]) for r in rows]
+        })
+    except Exception as e:
+        return jsonify({"labels": [], "values": [], "error": str(e)}), 500
+
+# New: Suggestions endpoint
+@app.route('/suggestions')
+def suggestions():
+    return jsonify({
+        "suggestions": [
+            "Which station is busiest?",
+            "Show energy usage by city",
+            "Show all fast chargers",
+            "Top 3 stations by usage",
+            "What is the peak hour?",
+            "Show usage by hour",
+            "Show charger type distribution"
+        ]
+    })
